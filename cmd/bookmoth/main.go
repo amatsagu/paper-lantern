@@ -1,7 +1,4 @@
-// Command bookmoth runs the private light-novel shelf: a MyAnimeList-style
-// catalog for your own library, with a built-in reader.
-//
-// This is the project skeleton - one placeholder route for now.
+// Command bookmoth is the web entrypoint of paper-lantern.
 package main
 
 import (

@@ -16,8 +16,7 @@ import (
 
 const commandTimeout = 10 * time.Minute
 
-// Vault is a handle on one public Mega link. It owns the megatools binary and
-// spawns every child process itself; callers only see entries.
+// Vault reads one public Mega link through megatools child processes.
 type Vault struct {
 	url     string
 	bin     string
@@ -40,12 +39,10 @@ type Option func(*Vault)
 // WithMinInterval sets the minimum delay between child processes (default 1s).
 func WithMinInterval(d time.Duration) Option { return func(v *Vault) { v.minInterval = d } }
 
-// WithTransferLimit passes --limit-speed to megatools (KiB/s, 0 = unlimited),
-// using the binary's own built-in rate limiting.
+// WithTransferLimit passes --limit-speed to megatools (KiB/s, 0 = unlimited).
 func WithTransferLimit(kib int) Option { return func(v *Vault) { v.limitSpeed = kib } }
 
-// OpenVault prepares a vault for a public Mega link. It first makes sure the
-// newest megatools build is installed for this platform.
+// OpenVault prepares a vault for a public Mega link, installing megatools if needed.
 func OpenVault(link string, opts ...Option) (*Vault, error) {
 	v := &Vault{url: link, minInterval: time.Second}
 	for _, o := range opts {
@@ -67,8 +64,7 @@ func (v *Vault) URL() string { return v.url }
 // Version is the megatools version in use.
 func (v *Vault) Version() string { return v.version }
 
-// Close drops the cached listing. Children are short-lived, so there is no
-// process to keep alive; the method exists for API symmetry and future use.
+// Close drops the cached listing.
 func (v *Vault) Close() error {
 	v.cacheMu.Lock()
 	v.entries, v.fetched = nil, false
@@ -76,9 +72,8 @@ func (v *Vault) Close() error {
 	return nil
 }
 
-// systemCABundle finds a CA bundle for megatools' storage-server TLS. The
-// static megatools build otherwise looks for a Debian-style path that many
-// distributions (e.g. Arch/CachyOS) do not have.
+// systemCABundle finds a CA bundle for megatools' storage-server TLS (the
+// static build looks for a Debian-style path that many distros lack).
 func systemCABundle() string {
 	if p := os.Getenv("MEGATOOLS_CA_BUNDLE"); p != "" {
 		return p
@@ -97,8 +92,7 @@ func systemCABundle() string {
 	return ""
 }
 
-// childEnv is the environment for megatools children only: the CA bundle is
-// scoped to them, never exported to the rest of the app or the system.
+// childEnv scopes the CA bundle to megatools children only.
 func (v *Vault) childEnv() []string {
 	env := os.Environ()
 	if os.Getenv("MEGATOOLS_CA_BUNDLE") == "" {
@@ -109,11 +103,9 @@ func (v *Vault) childEnv() []string {
 	return env
 }
 
-// Scan streams every entry of the vault lazily, in server order (depth-first).
-// The first iteration walks the repository through a private megatools child
-// and caches the result; later iterations replay the cache without network.
-//
-// Stop early by breaking out of the loop; the child process is killed.
+// Scan streams entries lazily, in server order. The first pass walks the
+// repository with megatools and caches it; later passes replay the cache.
+// Breaking out of the loop kills the child process.
 func (v *Vault) Scan() iter.Seq2[Entry, error] {
 	return func(yield func(Entry, error) bool) {
 		v.cacheMu.RLock()
@@ -273,8 +265,7 @@ func (v *Vault) Filter(substr string) ([]Entry, error) {
 	return out, nil
 }
 
-// run is the private child-process driver for one-shot commands: it paces
-// commands, spawns megatools with captured output and returns stdout lines.
+// run spawns one megatools command and returns its stdout lines.
 func (v *Vault) run(args ...string) ([]string, error) {
 	v.runMu.Lock()
 	defer v.runMu.Unlock()

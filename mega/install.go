@@ -90,14 +90,9 @@ func versionLess(a, b string) bool {
 	return len(as) < len(bs)
 }
 
-// ensureMegatools guarantees a megatools binary for this platform and returns
-// its path and version. The newest available source wins:
-//   - an archive embedded in the binary (mega/embedded/), or
-//   - the newest build from xff.cz when it is newer (or nothing is embedded).
-//
-// Downloads are validated structurally (no checksums are published upstream):
-// the whole tar stream must decompress cleanly and the binary must carry ELF
-// executable magic.
+// ensureMegatools guarantees the newest megatools binary for this platform
+// and returns its path and version. Downloads are validated structurally (no
+// checksums are published upstream): clean tar stream plus ELF magic.
 func ensureMegatools(ctx context.Context) (bin string, version string, err error) {
 	platform, err := platformTag()
 	if err != nil {

@@ -1,7 +1,5 @@
-// Command megademo downloads the newest megatools build for this platform,
-// validates it and drives it as a controlled child process.
-//
-//	go run ./cmd/megademo -link "https://mega.nz/folder/..."
+// Command megademo downloads the newest megatools build, validates it and
+// drives it as a controlled child process.
 package main
 
 import (
@@ -94,9 +92,7 @@ func versionLess(a, b string) bool {
 	return len(as) < len(bs)
 }
 
-// install downloads and validates the archive, extracting the binary.
-// No checksums are published, so validation is structural: the whole tar
-// stream must decompress cleanly and the binary must be an ELF executable.
+// install downloads, validates and extracts the megatools binary.
 func install(ctx context.Context, b build) (string, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
@@ -157,8 +153,7 @@ func install(ctx context.Context, b build) (string, error) {
 	return "", fmt.Errorf("no megatools binary in %s", b.name)
 }
 
-// run spawns the child with piped stdio, optionally writes to its stdin,
-// and streams stdout/stderr line by line.
+// run drives the child through pipes and streams its output.
 func run(ctx context.Context, input, bin string, args ...string) error {
 	cmd := exec.CommandContext(ctx, bin, args...)
 	stdin, err := cmd.StdinPipe()

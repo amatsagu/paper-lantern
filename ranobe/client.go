@@ -14,11 +14,9 @@ import (
 // DefaultBaseURL is the public API root.
 const DefaultBaseURL = "https://ranobedb.org/api/v0"
 
-// ImageBaseURL serves the cover art referenced by the API (the API returns
-// image metadata; the bytes live on this CDN).
+// ImageBaseURL serves cover art (the API returns metadata only).
 const ImageBaseURL = "https://images.ranobedb.org"
 
-// coverURL builds the public URL for an image filename.
 func coverURL(filename string) string {
 	if filename == "" {
 		return ""
@@ -50,8 +48,7 @@ func WithBaseURL(u string) Option { return func(c *Client) { c.base = strings.Tr
 // WithHTTPClient replaces the underlying HTTP client.
 func WithHTTPClient(hc *http.Client) Option { return func(c *Client) { c.hc = hc } }
 
-// WithRateLimit sets the request budget (default 50 per minute, below the
-// documented 60/min cap).
+// WithRateLimit sets the request budget (default 50/min, below the 60/min cap).
 func WithRateLimit(requests int, per time.Duration) Option {
 	return func(c *Client) { c.limiter = NewLimiter(requests, per) }
 }
@@ -102,8 +99,7 @@ func snippet(b []byte) string {
 	return s
 }
 
-// getJSON is the private request driver: rate limit, retry with backoff on
-// 429/5xx/network errors, honor Retry-After, decode JSON on success.
+// getJSON rate-limits, retries with backoff and decodes one API call.
 func (c *Client) getJSON(path string, query url.Values, dst any) error {
 	u := c.base + path
 	if len(query) > 0 {
@@ -151,7 +147,7 @@ func (c *Client) getJSON(path string, query url.Values, dst any) error {
 	return fmt.Errorf("ranobe: %s: giving up after %d attempts: %w", u, c.retries, lastErr)
 }
 
-// parseRetryAfter understands both forms (seconds or HTTP date).
+// parseRetryAfter accepts seconds or an HTTP date.
 func parseRetryAfter(v string) time.Duration {
 	if v == "" {
 		return 0
@@ -318,7 +314,7 @@ func deref(p *string) string {
 	return *p
 }
 
-// unixToTime accepts seconds or milliseconds (the API uses both somewhere).
+// unixToTime accepts seconds or milliseconds (the API uses both).
 func unixToTime(v int64) time.Time {
 	if v <= 0 {
 		return time.Time{}

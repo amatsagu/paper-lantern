@@ -6,8 +6,7 @@ import (
 	"time"
 )
 
-// Limiter spaces requests evenly over time, with a little jitter, so a burst
-// of calls can never hammer RanobeDB and get the IP throttled or banned.
+// Limiter spaces requests evenly, with jitter, to stay polite to the API.
 type Limiter struct {
 	mu       sync.Mutex
 	interval time.Duration

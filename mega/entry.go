@@ -6,20 +6,15 @@ import (
 	"strings"
 )
 
-// listingParser turns "megatools dl --list" lines into entries, one line at a
-// time so callers can stream them.
+// listingParser turns "megatools dl --list" lines into entries, one at a time.
+// Lines look like:
 //
-// Each line looks like:
-//
-//	https://mega.nz/folder/<id>#<key> Root Name/
-//	https://mega.nz/folder/<id>#<key>/folder/<h> Root Name/Series/
 //	https://mega.nz/folder/<id>#<key>/file/<h> Root Name/Series/Series - Vol 01.epub
 type listingParser struct {
 	root string
 	seen map[string]bool
 }
 
-// parse consumes one line; ok reports whether it produced an entry.
 func (p *listingParser) parse(line string) (Entry, bool) {
 	line = strings.TrimSpace(line)
 	if line == "" || !strings.HasPrefix(line, "http") {
